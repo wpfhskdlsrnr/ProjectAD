@@ -1,7 +1,57 @@
 <!DOCTYPE html>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<body style="background:#000;color:#ddd;text-align:center;font-size:20px;padding:40px 20px">
-<p id="t">눈을 떠보니 불 꺼진 교실이다.</p>
-<button style="font-size:20px;padding:12px" onclick="t.textContent='책상 밑에서 피 묻은 열쇠를 찾았다.'">주변을 살핀다</button>
+<title>4시 17분</title>
+<style>
+body{margin:0;background:#08080c;color:#ddd;font-family:sans-serif;text-align:center}
+#room{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+button{background:#1c1c24;color:#ddd;border:1px solid #444;border-radius:10px;padding:28px 8px;font-size:18px}
+#msg{min-height:110px;padding:20px;font-size:18px;line-height:1.6;white-space:pre-line}
+.scare{background:#700!important}
+</style>
+</head>
+<body>
+<h2>폐교 · 2학년 3반</h2>
+<div id="msg">눈을 뜨니 밤의 교실이다. 문은 잠겨 있다.</div>
+<div id="room">
+<button onclick="look('clock')">🕓 멈춘 시계</button>
+<button onclick="look('desk')">🪑 낡은 책상</button>
+<button onclick="look('book')">📕 출석부</button>
+<button onclick="look('locker')">🚪 사물함</button>
+<button onclick="door()" style="grid-column:span 2">🔒 교실 문</button>
+</div>
+<script>
+const msg=document.getElementById('msg');
+let scared=false;
+const text={
+ clock:'시계는 4시에 멈춰 있다.\n뒷면의 글씨: "첫 번째는 내가 멈춘 시"',
+ desk:'칼로 새긴 낙서가 있다.\n"두 번째는 교실에 남은 아이의 수"',
+ book:'모두 하교했는데 단 1명만 표시가 없다.\n7번 이름 옆: "세 번째는 내 번호"'
+};
+function look(id){
+ if(id==='locker'){
+  if(scared){msg.textContent='텅 비어 있다. 분명 누가 있었는데...';return;}
+  scared=true;
+  document.body.classList.add('scare');
+  msg.textContent='쾅!!\n창백한 손이 튀어나와 당신의 손목을 잡았다!';
+  if(navigator.vibrate)navigator.vibrate([300,100,500]);
+  setTimeout(()=>document.body.classList.remove('scare'),700);
+  return;
+ }
+ msg.textContent=text[id];
+}
+function door(){
+ const code=prompt('비밀번호 3자리');
+ if(code===null)return;
+ if(code.trim()==='417'){
+  msg.textContent='철컥. 문이 열렸다.\n복도 끝에서 누군가 당신의 이름을 부른다.\n\n- 1장 끝 -';
+  document.getElementById('room').remove();
+ }else{
+  msg.textContent='열리지 않는다. 등 뒤에서 웃음소리가 들린다.';
+ }
+}
+</script>
 </body>
+</html>
