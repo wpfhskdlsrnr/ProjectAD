@@ -2,56 +2,135 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>4시 17분</title>
 <style>
-body{margin:0;background:#08080c;color:#ddd;font-family:sans-serif;text-align:center}
-#room{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
-button{background:#1c1c24;color:#ddd;border:1px solid #444;border-radius:10px;padding:28px 8px;font-size:18px}
-#msg{min-height:110px;padding:20px;font-size:18px;line-height:1.6;white-space:pre-line}
-.scare{background:#700!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#05080a;color:#d8dccf;font-family:'Nanum Myeongjo',serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;background:#132024;border:1px solid #3d5257;border-radius:4px;padding:10px 14px}
+#wrap{max-width:430px;margin:auto}
+#stage{position:relative;aspect-ratio:3/4;background:#101a1e center/cover;overflow:hidden}
+.obj{position:absolute;background:center/contain no-repeat;border:1px dashed #5b7378;padding:0;font-size:13px}
+.obj.img{border:0;background-color:transparent;color:transparent}
+#msg{min-height:96px;padding:12px 16px;line-height:1.7;white-space:pre-line}
+#inv,#bar{display:flex;gap:8px;padding:6px 12px;flex-wrap:wrap}
+#inv{min-height:64px}
+#inv button{width:58px;height:58px;padding:2px;font-size:11px;background:#132024 center/80% no-repeat}
+#inv button.img{color:transparent}
+#over{position:fixed;inset:0;background:#000e center/cover;display:none;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px;text-align:center;line-height:1.9;white-space:pre-line}
+#over input{font-size:32px;width:160px;text-align:center;background:#000;color:#d8dccf;border:1px solid #889}
+.shake{animation:s .12s 6}
+@keyframes s{50%{transform:translateX(9px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
 </style>
 </head>
 <body>
-<h2>폐교 · 2학년 3반</h2>
-<div id="msg">눈을 뜨니 밤의 교실이다. 문은 잠겨 있다.</div>
-<div id="room">
-<button onclick="look('clock')">🕓 멈춘 시계</button>
-<button onclick="look('desk')">🪑 낡은 책상</button>
-<button onclick="look('book')">📕 출석부</button>
-<button onclick="look('locker')">🚪 사물함</button>
-<button onclick="door()" style="grid-column:span 2">🔒 교실 문</button>
+<div id="wrap">
+<div id="stage"></div>
+<div id="msg" aria-live="polite"></div>
+<div id="inv"></div>
+<div id="bar"><button onclick="hint()">힌트</button><button onclick="reset()">처음부터</button></div>
 </div>
+<div id="over"></div>
 <script>
-const msg=document.getElementById('msg');
-let scared=false;
-const text={
- clock:'시계는 4시에 멈춰 있다.\n뒷면의 글씨: "첫 번째는 내가 멈춘 시"',
- desk:'칼로 새긴 낙서가 있다.\n"두 번째는 교실에 남은 아이의 수"',
- book:'모두 하교했는데 단 1명만 표시가 없다.\n7번 이름 옆: "세 번째는 내 번호"'
+const KEY='school417';
+const fresh=()=>({items:[],done:{},hint:0,start:false,clear:false});
+let S=fresh();
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const has=i=>S.items.includes(i);
+const give=i=>{if(!has(i))S.items.push(i);sfx('sfx_item')};
+const drop=i=>S.items=S.items.filter(x=>x!==i);
+function sfx(n){new Audio(n+'.mp3').play().catch(()=>{})}
+const bgm=new Audio('bgm.mp3');bgm.loop=true;bgm.volume=.4;
+document.addEventListener('click',()=>{if(bgm.paused)bgm.play().catch(()=>{})});
+function useImg(el,file){const i=new Image();i.onload=()=>{el.style.backgroundImage=`url(${file})`;el.classList.add('img')};i.src=file}
+const names={key:'작은 열쇠',torch:'손전등',battery:'건전지',book:'출석부',lit:'켠 손전등',rusty:'녹슨 열쇠'};
+// [id, 이름, left, top, width, height] (%)
+const objs=[
+['board','칠판',17,20,66,24],
+['clock','벽시계',42,4,16,13],
+['door','교실 문',76,36,22,42],
+['locker','사물함',2,36,22,42],
+['podium','교탁',36,47,28,26],
+['desk','창가 책상',8,74,38,24]];
+function draw(){
+ const st=$('stage');st.innerHTML='';
+ for(const [id,name,l,t,w,h] of objs){
+  const b=document.createElement('button');b.className='obj';b.textContent=name;b.setAttribute('aria-label',name);
+  b.style.cssText=`left:${l}%;top:${t}%;width:${w}%;height:${h}%`;
+  b.onclick=()=>act[id]();st.appendChild(b);
+  let f='obj_'+id;
+  if(id==='locker'&&S.done.locker)f+='_open';
+  if(id==='board'&&S.done.board)f+='_text';
+  useImg(b,f+'.png');
+  if(id==='board'&&S.done.board){b.textContent='청소 당번: 7번\n나머지는 먼저 갈게';b.style.cssText+=';color:#fff;white-space:pre-line'}
+ }
+ $('inv').innerHTML='';
+ for(const i of S.items){
+  const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label',names[i]);
+  b.onclick=()=>use(i);$('inv').appendChild(b);useImg(b,'item_'+i+'.png');
+ }
+ save();
+}
+const act={
+ clock(){say('시계는 4시 17분에 멈춰 있다.\n초침이 움직이려다 계속 제자리로 돌아온다.')},
+ desk(){
+  if(S.done.desk)return say("'서'라고 새기다 만 자국이 있다.");
+  S.done.desk=1;give('key');say("서랍에서 작은 열쇠를 찾았다.\n책상에 '서'라고 새기다 만 자국이 있다.");draw()},
+ locker(){
+  if(S.done.locker)return say('텅 빈 사물함. 안쪽에 손톱자국이 있다.');
+  if(!has('key'))return say('잠겨 있다. 작은 열쇠 구멍이 보인다.');
+  S.done.locker=1;drop('key');give('torch');sfx('sfx_locker');say('손전등을 얻었다. 그런데 켜지지 않는다.\n"건전지가 없네."');draw()},
+ podium(){
+  if(S.done.podium)return say('교탁 안은 비었다.');
+  S.done.podium=1;give('battery');give('book');say('건전지와 출석부를 얻었다.\n7번 이름이 검게 칠해져 있다.\n"누구였지? 왜 기억이 안 나지?"');draw()},
+ board(){
+  if(S.done.board)return say('"청소 당번: 7번. 나머지는 먼저 갈게."');
+  if(!has('lit'))return say('어두워서 잘 보이지 않는다.\n희미한 분필 자국이 있다.');
+  S.done.board=1;sfx('sfx_chalk');say('빛을 비추자 글씨가 나타난다.\n"청소 당번: 7번. 나머지는 먼저 갈게."');draw()},
+ door(){
+  if(S.clear)return ending();
+  show('멈춘 시간, 남은 아이, 그 아이의 번호.',[['열기',()=>{
+   if($('code').value==='417'){S.clear=true;give('rusty');sfx('sfx_door');draw();ending()}
+   else{close();sfx('sfx_wrong');say('열리지 않는다. 등 뒤에서 웃음소리가 들린다.')}}],['물러나기',close]]);
+  const i=document.createElement('input');i.id='code';i.inputMode='numeric';i.maxLength=3;i.setAttribute('aria-label','비밀번호 3자리');
+  $('over').insertBefore(i,$('over').children[1])}
 };
-function look(id){
- if(id==='locker'){
-  if(scared){msg.textContent='텅 비어 있다. 분명 누가 있었는데...';return;}
-  scared=true;
-  document.body.classList.add('scare');
-  msg.textContent='쾅!!\n창백한 손이 튀어나와 당신의 손목을 잡았다!';
-  if(navigator.vibrate)navigator.vibrate([300,100,500]);
-  setTimeout(()=>document.body.classList.remove('scare'),700);
-  return;
- }
- msg.textContent=text[id];
+function use(i){
+ if((i==='torch'||i==='battery')&&has('torch')&&has('battery')){
+  drop('torch');drop('battery');give('lit');draw();
+  sfx('sfx_slam');$('wrap').classList.add('shake');setTimeout(()=>$('wrap').classList.remove('shake'),800);
+  if(navigator.vibrate)navigator.vibrate([400,200,80,150,80,150,80]);
+  return say('손전등이 켜진 순간, 쾅!\n닫힌 사물함 안에서 누군가 세 번 두드린다.')}
+ say({key:'작은 사물함에 맞을 것 같다.',torch:'건전지가 필요하다.',battery:'무언가에 넣어야 한다.',book:'7번. 이름만 검게 칠해져 있다.',lit:'어두운 곳을 비출 수 있다.',rusty:'꼬리표: 옥상 창고'}[i]);
 }
-function door(){
- const code=prompt('비밀번호 3자리');
- if(code===null)return;
- if(code.trim()==='417'){
-  msg.textContent='철컥. 문이 열렸다.\n복도 끝에서 누군가 당신의 이름을 부른다.\n\n- 1장 끝 -';
-  document.getElementById('room').remove();
- }else{
-  msg.textContent='열리지 않는다. 등 뒤에서 웃음소리가 들린다.';
- }
+function show(text,buttons,img){
+ const o=$('over');o.innerHTML='';o.style.display='flex';o.style.backgroundImage=img?`linear-gradient(#000a,#000d),url(${img})`:'';
+ const p=document.createElement('div');p.textContent=text;o.appendChild(p);
+ for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=fn;o.appendChild(b)}
 }
+function close(){$('over').style.display='none'}
+function ending(){
+ show('철컥.\n"열렸다…!"\n\n등 뒤에서 의자 끄는 소리.',[['뒤돌아본다',()=>{
+  sfx('sfx_voice');
+  show('"이번에도 먼저 가?"\n\n뒤에는 아무도 없다.\n주머니 속에 처음 보는 녹슨 열쇠.\n꼬리표에는 「옥상 창고」.\n\n1장 끝',[['교실 보기',close]],'cg_ending.png')}]])
+}
+function hint(){
+ const h=['쪽지의 순서대로 숫자를 찾아보자. 쪽지는 문에 있다.','칠판에 빛을 비추면 누가 남았는지 알 수 있다.','시각, 인원, 번호를 한 자리씩 넣자.'];
+ say(`힌트 ${S.hint+1}/3\n${h[S.hint]}`);S.hint=Math.min(S.hint+1,2);save()
+}
+function reset(){
+ show('저장된 진행을 지울까?',[['지우고 처음부터',()=>{S=fresh();save();close();init()}],['취소',close]])
+}
+function init(){
+ useImg($('stage'),'bg_classroom.jpg');draw();
+ if(S.start)return say('교실을 다시 둘러보자.');
+ show('(어둠 속, 분필 긁는 소리)\n"…일어나."\n\n"여긴… 우리 학교?\n분명 폐교됐는데."',[['눈을 뜬다',()=>{S.start=true;save();close();say('문은 잠겨 있다. 주변을 살펴보자.')}]],'bg_classroom.jpg')
+}
+init();
 </script>
 </body>
 </html>
