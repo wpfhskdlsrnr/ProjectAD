@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>못맞추면 바보</title>
+<title>4시 17분</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#05080a;color:#d8dccf;font-family:'Nanum Myeongjo',serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -83,7 +83,7 @@ const act={
  locker(){
   if(S.done.locker)return say('텅 빈 사물함. 안쪽에 손톱자국이 있다.');
   if(!has('key'))return say('잠겨 있다. 작은 열쇠 구멍이 보인다.');
-  S.done.locker=1;drop('key');give('torch');sfx('sfx_locker');say('손전등과 일기 조각을 얻었다.\n손전등의 이름표는 "이도현". 내 이름이다.');draw()},
+  S.done.locker=1;drop('key');give('torch');sfx('sfx_locker');say('손전등과 일기 조각을 얻었다.\n손전등의 이름표는 "영구". 내 이름이다.');draw()},
  podium(){
   if(S.done.podium)return say('교탁 안은 비었다.');
   S.done.podium=1;give('battery');give('book');say('건전지, 출석부, 일기 조각을 얻었다.');draw()},
@@ -107,7 +107,7 @@ function use(i){
   sfx('sfx_slam');$('wrap').classList.add('shake');setTimeout(()=>$('wrap').classList.remove('shake'),800);
   if(navigator.vibrate)navigator.vibrate([400,200,80,150,80,150,80]);
   return say('손전등이 켜진 순간, 쾅!\n닫힌 사물함 안에서 누군가 세 번 두드린다.')}
- say({key:'작은 사물함에 맞을 것 같다.',torch:'건전지가 필요하다.',battery:'무언가에 넣어야 한다.',book:'출석부\n7번: (검게 칠해져 있다)\n12번: 이도현',lit:'어두운 곳을 비출 수 있다.',rusty:'꼬리표: 옥상 창고'}[i]);
+ say({key:'작은 사물함에 맞을 것 같다.',torch:'건전지가 필요하다.',battery:'무언가에 넣어야 한다.',book:'출석부\n7번: (검게 칠해져 있다)\n12번: 영구',lit:'어두운 곳을 비출 수 있다.',rusty:'꼬리표: 옥상 창고'}[i]);
 }
 function show(text,buttons,img){
  const o=$('over');o.innerHTML='';o.style.display='flex';o.style.backgroundImage=img?`linear-gradient(#000a,#000d),url(${img})`:'';
@@ -118,7 +118,7 @@ function close(){$('over').style.display='none'}
 function ending(){
  show('철컥.\n"4시 10분. 네가 나가고 15분.\n돌아올 수 있었잖아."\n\n등 뒤에서 의자 끄는 소리.',[['뒤돌아본다',()=>{
   sfx('sfx_voice');
-  show('"이번에도 먼저 가?"\n\n뒤에는 아무도 없다.\n주머니 속에 처음 보는 녹슨 열쇠.\n꼬리표에는 「옥상 창고」.\n\n1장 끝',[['교실 보기',close]],'cg_ending.png')}]])
+  show('"이번에도 먼저 가?"\n\n뒤에는 아무도 없다.\n주머니 속에 처음 보는 녹슨 열쇠.\n꼬리표에는 「옥상 창고」.\n\n1장 끝',[['2장으로',()=>location.href='stage2.html'],['교실 보기',close]],'cg_ending.png')}]])
 }
 const pieces={desk:'"서윤이를 혼자 두고 나왔다. 교실 시계는 4시 2분이었다."',locker:'"청소하다 서윤이와 다퉜다. 화가 나서 가방을 멨다."',podium:'"다음 날, 아무도 서윤이를 기억하지 못했다."'};
 const solved='일기 뒷면의 글씨가 이어진다.\n"네가 나가고 정확히 15분 뒤,\n문이 잠겼어. -서윤"';
