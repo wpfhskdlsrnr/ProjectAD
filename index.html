@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;background:#132024;border:1px solid #3d5257;bo
 </div>
 <div id="over"></div>
 <script>
-const KEY='school417v2';
+const KEY='school417v3';
 const fresh=()=>({items:[],done:{},hint:0,start:false,clear:false});
 let S=fresh();
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -66,7 +66,7 @@ function draw(){
   if(id==='locker'&&S.done.locker)f+='_open';
   if(id==='board'&&S.done.board)f+='_text';
   useImg(b,f+'.png');
-  if(id==='board'&&S.done.board){b.textContent='6교시 종료 3:40\n청소 20분';b.style.cssText+=';color:#fff;white-space:pre-line'}
+  if(id==='board'&&S.done.board){b.textContent='종 3:40\n우리 시계 3:47';b.style.cssText+=';color:#fff;white-space:pre-line'}
  }
  $('inv').innerHTML='';
  for(const i of S.items){
@@ -76,28 +76,29 @@ function draw(){
  save();
 }
 const act={
- clock(){say('시계는 4시 17분에 멈춰 있다.\n초침이 움직이려다 계속 제자리로 돌아온다.')},
+ clock(){say('시계는 4시 17분에 멈춰 있다.\n유리에 금이 가 있다.')},
  desk(){
   if(S.done.desk)return say("'서'라고 새기다 만 자국이 있다.");
-  S.done.desk=1;give('key');say('서랍에서 작은 열쇠와 찢어진 쪽지를 찾았다.\n"청소가 끝나면, 네 번호만큼…"');draw()},
+  S.done.desk=1;give('key');say('작은 열쇠와 찢어진 일기 조각을 찾았다.\n수첩에 적어 두었다.');draw()},
  locker(){
   if(S.done.locker)return say('텅 빈 사물함. 안쪽에 손톱자국이 있다.');
   if(!has('key'))return say('잠겨 있다. 작은 열쇠 구멍이 보인다.');
-  S.done.locker=1;drop('key');give('torch');sfx('sfx_locker');say('손전등과 쪽지 조각을 얻었다.\n"…기다려 줘. 할 말이 있어. -7번"\n손전등에 이름표가 있다. "이도현"... 내 이름이다.');draw()},
+  S.done.locker=1;drop('key');give('torch');sfx('sfx_locker');say('손전등과 일기 조각을 얻었다.\n손전등의 이름표는 "이도현". 내 이름이다.');draw()},
  podium(){
   if(S.done.podium)return say('교탁 안은 비었다.');
-  S.done.podium=1;give('battery');give('book');say('건전지와 출석부를 얻었다.\n출석부를 눌러 읽어 보자.');draw()},
+  S.done.podium=1;give('battery');give('book');say('건전지, 출석부, 일기 조각을 얻었다.');draw()},
  board(){
-  if(S.done.board)return say('"6교시 종료 3:40. 끝나고 청소 20분."');
+  const t='"6교시 끝 종은 3시 40분.\n종 칠 때 우리 반 시계는 3시 47분!"';
+  if(S.done.board)return say(t);
   if(!has('lit'))return say('어두워서 잘 보이지 않는다.\n희미한 분필 자국이 있다.');
-  S.done.board=1;sfx('sfx_chalk');say('빛을 비추자 글씨가 나타난다.\n"6교시 종료 3:40. 끝나고 청소 20분."');draw()},
+  S.done.board=1;sfx('sfx_chalk');say('빛을 비추자 글씨가 나타난다.\n'+t);draw()},
  door(){
   if(S.clear)return ending();
-  show('네가 약속한 시간을 입력해.',[['열기',()=>{
-   const v=$('code').value;
-   if(v==='0412'){S.clear=true;give('rusty');sfx('sfx_door');draw();ending()}
-   else{close();sfx('sfx_wrong');say(v==='0417'?'"그건 네가 도착했어야 할 시간이 아니야."':v==='0407'?'"내 번호가 아니야. 네 번호잖아."':'열리지 않는다. 등 뒤에서 웃음소리가 들린다.')}}],['물러나기',close]]);
-  const i=document.createElement('input');i.id='code';i.inputMode='numeric';i.maxLength=4;i.setAttribute('aria-label','비밀번호 4자리');
+  show('교실 문이 잠긴 진짜 시각은?\n(예: 1시 23분 → 123)',[['열기',()=>{
+   const v=$('code').value.replace(/\D/g,'').replace(/^0+/,'');
+   if(v==='410'){S.clear=true;give('rusty');sfx('sfx_door');draw();ending()}
+   else{close();sfx('sfx_wrong');say(v==='417'?'"그건 고장 난 시계가 말하는 시간이야."':'열리지 않는다. 등 뒤에서 웃음소리가 들린다.')}}],['물러나기',close]]);
+  const i=document.createElement('input');i.id='code';i.inputMode='numeric';i.maxLength=4;i.setAttribute('aria-label','시각 입력');
   $('over').insertBefore(i,$('over').children[1])}
 };
 function use(i){
@@ -115,19 +116,31 @@ function show(text,buttons,img){
 }
 function close(){$('over').style.display='none'}
 function ending(){
- show('철컥.\n"4시 12분. 기억하고 있었네.\n그런데 왜 안 왔어?"\n\n등 뒤에서 의자 끄는 소리.',[['뒤돌아본다',()=>{
+ show('철컥.\n"4시 10분. 네가 나가고 15분.\n돌아올 수 있었잖아."\n\n등 뒤에서 의자 끄는 소리.',[['뒤돌아본다',()=>{
   sfx('sfx_voice');
   show('"이번에도 먼저 가?"\n\n뒤에는 아무도 없다.\n주머니 속에 처음 보는 녹슨 열쇠.\n꼬리표에는 「옥상 창고」.\n\n1장 끝',[['교실 보기',close]],'cg_ending.png')}]])
 }
+const pieces={desk:'"서윤이를 혼자 두고 나왔다. 교실 시계는 4시 2분이었다."',locker:'"청소하다 서윤이와 다퉜다. 화가 나서 가방을 멨다."',podium:'"다음 날, 아무도 서윤이를 기억하지 못했다."'};
+const solved='일기 뒷면의 글씨가 이어진다.\n"네가 나가고 정확히 15분 뒤,\n문이 잠겼어. -서윤"';
 function memo(){
- const m=[];
- if(S.done.desk)m.push('쪽지 1: "청소가 끝나면, 네 번호만큼…"');
- if(S.done.locker)m.push('쪽지 2: "…기다려 줘. -7번"\n손전등 이름표: 이도현');
- if(S.done.board)m.push('칠판: 6교시 종료 3:40, 청소 20분');
- say(m.join('\n')||'아직 적은 단서가 없다.')
+ const found=Object.keys(pieces).filter(k=>S.done[k]);
+ if(found.length===3&&!S.done.diary)return order([]);
+ let m=found.map(k=>pieces[k]).join('\n');
+ if(S.done.diary)m+='\n'+solved;
+ if(S.done.board)m+='\n칠판: 종 3:40, 우리 반 시계 3:47';
+ say(m||'아직 적은 단서가 없다.')
+}
+function order(pick){
+ const left=['podium','desk','locker'].filter(k=>!pick.includes(k));
+ show('일기를 일어난 순서대로 눌러 맞추자.',[...left.map(k=>[pieces[k],()=>{
+  const n=[...pick,k];
+  if(n.length<3)return order(n);
+  if(n.join()==='locker,desk,podium'){S.done.diary=1;save();sfx('sfx_item');show(solved,[['수첩에 적기',close]])}
+  else{close();say('앞뒤가 맞지 않는다. 다시 맞춰 보자.')}
+ }]),['닫기',close]])
 }
 function hint(){
- const h=['약속은 쪽지에 있다.','청소가 끝난 시각부터 구하자.',"'네 번호'는 7번이 아니라 너의 번호다."];
+ const h=['일기 조각 셋을 모아 수첩에서 순서를 맞추자.','칠판을 보면 교실 시계를 믿을 수 없다.','일기 속 4시 2분을 진짜 시각으로 바꾼 뒤 15분을 더하자.'];
  say(`힌트 ${S.hint+1}/3\n${h[S.hint]}`);S.hint=Math.min(S.hint+1,2);save()
 }
 function reset(){
